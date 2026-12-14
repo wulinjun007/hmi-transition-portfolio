@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>座舱交互 · 林骏 — HMI 转岗作品集</title>
+<meta name="description" content="从游戏交互到智能座舱：用状态设计、动效解释与驾驶安全约束，解决座舱里的真实交互问题。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0b0d10; --ink-2:#11141a; --paper:#e8e6e0; --paper-dim:#a7a59f;
+  --line:rgba(232,230,224,.16); --line-soft:rgba(232,230,224,.08);
+  --signal:#e8481a; --signal-dim:rgba(232,72,26,.14);
+  --cool:#5ec6c6; --amber:#e8b23a;
+  --display:'Archivo Black','Noto Sans SC',sans-serif;
+  --body:'Noto Sans SC',sans-serif;
+  --mono:'DM Mono',monospace;
+  --max:1280px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--ink);color:var(--paper);font-family:var(--body);font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:var(--signal);color:#fff}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 40px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--paper-dim)}
+.signal{color:var(--signal)}
+.rule{height:1px;background:var(--line);width:100%}
+
+/* nav */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;justify-content:space-between;align-items:center;padding:18px 40px;background:rgba(11,13,16,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line-soft)}
+.brand{font-family:var(--display);font-size:18px;letter-spacing:-.02em}
+.brand span{color:var(--signal)}
+.navlinks{display:flex;gap:28px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--paper-dim)}
+.navlinks a:hover{color:var(--paper)}
+.navstatus{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--paper-dim)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--cool);box-shadow:0 0 0 3px rgba(94,198,198,.15)}
+
+/* hero — asymmetry 7:5 */
+.hero{padding:150px 0 90px;min-height:100vh;display:flex;align-items:center}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:60px;align-items:center;width:100%}
+.hero h1{font-family:var(--display);font-size:clamp(48px,6.4vw,92px);line-height:.98;letter-spacing:-.035em;font-weight:900}
+.hero h1 em{font-style:normal;color:var(--signal)}
+.hero .lede{margin-top:28px;max-width:560px;font-size:18px;color:var(--paper-dim);line-height:1.75}
+.hero .lede b{color:var(--paper);font-weight:500}
+.hero-meta{margin-top:40px;display:flex;gap:0;flex-wrap:wrap}
+.hero-meta div{padding-right:34px;margin-right:34px;border-right:1px solid var(--line)}
+.hero-meta div:last-child{border-right:0;padding-right:0;margin-right:0}
+.hero-meta div{display:flex;flex-direction:column;gap:4px}
+.hero-meta .k{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--paper-dim)}
+.hero-meta .v{font-family:var(--display);font-size:26px;letter-spacing:-.02em}
+.cta{margin-top:40px;display:inline-flex;align-items:center;gap:12px;border:1px solid var(--signal);padding:14px 24px;font-family:var(--mono);font-size:13px;letter-spacing:.05em;transition:.25s}
+.cta:hover{background:var(--signal);color:#fff}
+.cta .arw{transition:transform .25s}
+.cta:hover .arw{transform:translateX(4px)}
+
+/* cockpit visual */
+.cockpit{position:relative;background:var(--ink-2);border:1px solid var(--line);border-radius:3px;padding:22px;aspect-ratio:4/5;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.cockpit .ctitle{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--paper-dim);display:flex;justify-content:space-between}
+.screen{flex:1;border:1px solid var(--line-soft);border-radius:2px;position:relative;overflow:hidden;background:#0a0c0f}
+.cluster{position:absolute;inset:0}
+.speed{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-family:var(--display);font-size:72px;letter-spacing:-.06em;line-height:1}
+.speed small{font-family:var(--mono);font-size:12px;color:var(--paper-dim);letter-spacing:.1em;display:block;text-align:center;margin-top:2px}
+.gear{position:absolute;left:50%;top:78%;transform:translateX(-50%);font-family:var(--mono);font-size:14px;color:var(--cool);letter-spacing:.2em}
+.adas{position:absolute;left:14px;top:14px;font-family:var(--mono);font-size:10px;color:var(--cool);border:1px solid rgba(94,198,198,.4);padding:4px 8px;letter-spacing:.08em}
+.range{position:absolute;right:14px;top:14px;font-family:var(--mono);font-size:10px;color:var(--paper-dim);text-align:right}
+.battery{height:4px;width:70px;background:var(--line);margin-top:4px;position:relative}
+.battery i{position:absolute;left:0;top:0;height:100%;width:72%;background:var(--cool)}
+.lane{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:46%;height:52px}
+.lane svg{width:100%;height:100%}
+.cockpit .scanline{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--signal),transparent);opacity:.5;animation:scan 4s linear infinite}
+@keyframes scan{0%{top:0}100%{top:100%}}
+
+/* section frame */
+section{padding:110px 0}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:40px;margin-bottom:56px}
+.sec-head h2{font-family:var(--display);font-size:clamp(34px,4vw,56px);line-height:1.02;letter-spacing:-.03em}
+.sec-head .num{font-family:var(--mono);font-size:12px;color:var(--signal);letter-spacing:.1em;display:block;margin-bottom:14px}
+.sec-head .aside{max-width:340px;color:var(--paper-dim);font-size:14px}
+
+/* thesis strip — data band */
+.thesis{background:var(--paper);color:var(--ink)}
+.thesis .wrap{padding-top:28px;padding-bottom:28px}
+.thesis-row{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+.thesis-row div{padding:0 28px;border-left:1px solid rgba(11,13,16,.14)}
+.thesis-row div:first-child{padding-left:0;border-left:0}
+.thesis-row .n{font-family:var(--display);font-size:44px;letter-spacing:-.04em;line-height:1}
+.thesis-row .l{font-family:var(--mono);font-size:11px;letter-spacing:.08em;margin-top:8px;color:#55524c}
+
+/* cases */
+.cases{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--line)}
+.case{display:grid;grid-template-columns:80px 1fr 1fr;gap:40px;padding:44px 0;border-bottom:1px solid var(--line);align-items:start;transition:background .3s}
+.case:hover{background:rgba(232,230,224,.02)}
+.case .idx{font-family:var(--mono);font-size:13px;color:var(--signal);padding-top:6px}
+.case h3{font-family:var(--display);font-size:30px;letter-spacing:-.02em;line-height:1.1}
+.case .role{font-family:var(--mono);font-size:11px;color:var(--paper-dim);letter-spacing:.08em;margin-top:10px}
+.case .body{color:var(--paper-dim);font-size:15px}
+.case .body .prob{color:var(--paper);font-weight:500;margin-bottom:12px}
+.case .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.tag{font-family:var(--mono);font-size:10px;letter-spacing:.06em;border:1px solid var(--line);padding:5px 9px;color:var(--paper-dim)}
+
+/* state machine */
+.machine{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.stateflow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.state{font-family:var(--mono);font-size:12px;padding:10px 14px;border:1px solid var(--line);background:var(--ink-2)}
+.state.hot{border-color:var(--signal);color:var(--signal);background:var(--signal-dim)}
+.state.cool{border-color:var(--cool);color:var(--cool)}
+.state .ar{color:var(--paper-dim);margin-left:8px}
+.state:has(.ar){padding-right:10px}
+.spec td,.spec th{text-align:left;padding:13px 10px;border-bottom:1px solid var(--line-soft);font-size:14px}
+.spec th{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--paper-dim);text-transform:uppercase}
+.spec td:first-child{color:var(--paper-dim);width:40%}
+.spec .val{font-family:var(--mono);color:var(--amber)}
+
+/* repo table */
+.repos{width:100%;border-collapse:collapse}
+.repos th,.repos td{text-align:left;padding:14px 12px;border-bottom:1px solid var(--line-soft);font-size:13px}
+.repos th{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--paper-dim);text-transform:uppercase;position:sticky;top:60px;background:var(--ink)}
+.repos td .rank{font-family:var(--mono);color:var(--signal)}
+.repos tr:hover td{background:rgba(232,230,224,.02)}
+.bar{height:4px;background:var(--line);position:relative;width:80px}
+.bar i{position:absolute;left:0;top:0;height:100%;background:var(--cool)}
+.verified{font-family:var(--mono);font-size:10px;padding:3px 7px;border:1px solid var(--line);color:var(--paper-dim)}
+
+/* verification — paper panel */
+.verify{background:var(--paper);color:var(--ink)}
+.verify h2{color:var(--ink)}
+.verify .eyebrow{color:#55524c}
+.vgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:40px}
+.vgrid div{padding:0 26px;border-left:1px solid rgba(11,13,16,.14)}
+.vgrid div:first-child{padding-left:0;border:0}
+.vgrid .n{font-family:var(--display);font-size:36px;letter-spacing:-.03em}
+.vgrid .t{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:#55524c;margin:6px 0}
+.vgrid .d{font-size:13px;color:#333;line-height:1.6}
+
+/* checklist */
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:0 48px}
+.check{border-bottom:1px solid var(--line-soft);padding:16px 0;display:grid;grid-template-columns:24px 1fr;gap:12px;font-size:14px}
+.check .box{width:16px;height:16px;border:1px solid var(--signal);margin-top:3px;position:relative}
+.check .box:before,.check .box:after{content:'';position:absolute;background:var(--signal);height:1px;width:10px;top:7px;left:2px}
+.check .box:before{transform:rotate(45deg)}
+.check .box:after{transform:rotate(-45deg)}
+.check small{display:block;color:var(--paper-dim);font-size:12px;margin-top:3px}
+
+/* footer / final page */
+.final{background:var(--ink-2);border-top:1px solid var(--line)}
+.final-grid{display:grid;grid-template-columns:1fr 1fr;gap:60px}
+.final h2{font-family:var(--display);font-size:clamp(30px,3.4vw,46px);letter-spacing:-.03em;line-height:1.05}
+.metric-row{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line-soft);font-size:14px}
+.metric-row .m{font-family:var(--mono);color:var(--amber)}
+.foot{padding:40px 0;font-family:var(--mono);font-size:11px;color:var(--paper-dim);display:flex;justify-content:space-between;letter-spacing:.05em}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+.rv.in{opacity:1;transform:none}
+
+@media(max-width:900px){
+  .wrap{padding:0 22px}nav{padding:14px 22px}.navlinks{display:none}
+  .hero-grid,.machine,.final-grid{grid-template-columns:1fr}
+  .hero{padding-top:120px}.case{grid-template-columns:40px 1fr;gap:16px}.case .body{grid-column:2}
+  .sec-head{flex-direction:column;align-items:flex-start}.thesis-row{grid-template-columns:1fr 1fr;gap:20px}
+  .vgrid,.checks{grid-template-columns:1fr}.repos-wrap{overflow-x:auto}
+  .thesis-row div{padding:0}.vgrid div{padding:14px 0;border:0}
+}
+/* 数字与微排版：等宽数字避免跳动 */
+.speed,.hero-meta .v,.thesis-row .n,.vgrid .n,.repos td:nth-child(3){font-variant-numeric:tabular-nums}
+.hero h1,.sec-head h2,.case h3,.final h2{letter-spacing:-.035em;line-height:1.02}
+.eyebrow,.mono,.tag,.navlinks,.state{font-feature-settings:"tnum"}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.cockpit .scanline{animation:none}.speed{transition:none}}
+:focus-visible{outline:2px solid var(--signal);outline-offset:3px}
+</style>
+</head>
+<body>
+<a href="#work" style="position:absolute;left:-9999px;top:0;z-index:200;padding:10px 16px;background:var(--signal);color:#fff" onfocus="this.style.left='10px';this.style.top='10px'">跳到主要内容</a>
+<nav aria-label="主导航">
+  <div class="brand">座舱<span>交互</span> / LW</div>
+  <div class="navlinks">
+    <a href="#work">案例</a><a href="#system">方法</a><a href="#workbench">工作台</a><a href="#verify">验证</a><a href="#final">价值</a>
+  </div>
+  <div class="navstatus"><span class="dot"></span><span>3 CASES · v1.0</span></div>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div class="rv">
+      <div class="eyebrow" style="margin-bottom:24px">HMI / 交互 · 转岗作品集 · 2026</div>
+      <h1>座舱里的问题，<br>不是<em>好不好看</em>，<br>是<em>看不看得懂</em>。</h1>
+      <p class="lede">我从游戏交互来，做的是复杂系统、状态流转和动效表达。这里不展示"我会画车机界面"，只回答一个问题：<b>在驾驶场景下，我怎么让用户少看、少想、少点，却始终知道系统在做什么。</b></p>
+      <div class="hero-meta">
+        <div><span class="k">案例</span><span class="v">03</span></div>
+        <div><span class="k">状态定义</span><span class="v">18</span></div>
+        <div><span class="k">验证维度</span><span class="v">04</span></div>
+        <div><span class="k">一手规范引用</span><span class="v">06</span></div>
+      </div>
+      <a class="cta" href="#work">看我怎么解决问题 <span class="arw">→</span></a>
+    </div>
+    <div class="rv">
+      <div class="cockpit" id="cockpit" role="img" aria-label="数字仪表示意：72公里每小时，D挡，NOA辅助驾驶激活中，剩余续航428公里，带车道保持状态">
+        <div class="ctitle"><span>CLUSTER / 状态示意</span><span class="mono">LIVE · 60fps</span></div>
+        <div class="screen">
+          <div class="cluster">
+            <div class="adas">NOA 激活中</div>
+            <div class="range">428 km<small style="display:block;color:var(--paper-dim)">剩余续航</small></div>
+            <div class="speed">72<small>KM/H</small></div>
+            <div class="gear">D · 车道保持</div>
+            <div class="lane">
+              <svg viewBox="0 0 200 60" preserveAspectRatio="none">
+                <path d="M70 60 L95 0 M130 60 L105 0" stroke="rgba(232,230,224,.25)" stroke-width="1.5" fill="none"/>
+                <path d="M100 55 L100 12" stroke="var(--cool)" stroke-width="2" fill="none" stroke-dasharray="4 4"/>
+                <path d="M92 40 L100 30 L108 40" stroke="var(--cool)" stroke-width="2" fill="none"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="ctitle"><span>接管提醒 · 状态可感知</span><span class="signal mono">L2 警告</span></div>
+        <div class="scanline"></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="thesis">
+  <div class="wrap thesis-row">
+    <div class="rv"><div class="n">少看</div><div class="l">视线离路时间 ↓</div></div>
+    <div class="rv"><div class="n">少想</div><div class="l">认知负荷 ↓</div></div>
+    <div class="rv"><div class="n">少点</div><div class="l">操作步骤 ≤ 3</div></div>
+    <div class="rv"><div class="n signal">可感知</div><div class="l">状态变化有反馈</div></div>
+  </div>
+</div>
+
+<section id="work">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div><span class="num">01 / 案例</span><h2>三个问题，<br>三种交互决策</h2></div>
+      <p class="aside">每个案例按"问题 → 我做什么 → 怎么验证"组织。AI 参与的部分标注了人工决策点——生成很快不是卖点，为什么这样处理约束才是。</p>
+    </div>
+    <div class="cases rv">
+      <article class="case">
+        <div class="idx">01</div>
+        <div>
+          <h3>辅助驾驶<br>状态 HMI</h3>
+          <div class="role">专业度 / 安全 / 多屏联动</div>
+          <div class="tags"><span class="tag">状态机</span><span class="tag">接管提醒</span><span class="tag">ISO 15005</span><span class="tag">HUD 联动</span></div>
+        </div>
+        <div class="body">
+          <p class="prob">问题：辅助驾驶最容易出事的不是"不会开"，而是用户不知道系统现在有没有在看路、什么时候要接管。</p>
+          <p>我把辅助驾驶拆成 9 个状态，给每个状态定义"仪表怎么显示 / HUD 怎么提示 / 要不要声音 / 什么颜色"。接管提醒做成倒计时 + 方向盘震动 + 视觉分级，而不是一个孤零零的弹窗。<b>核心决策：危险状态不能只靠动效表达，必须有持久视觉 + 声音双通道。</b></p>
+          <p style="margin-top:12px"><span class="signal mono">验证</span> 用"状态可辨识度"打分：让人在 1 秒内说出当前处于哪个状态，正确率作为验收线。</p>
+        </div>
+      </article>
+      <article class="case">
+        <div class="idx">02</div>
+        <div>
+          <h3>车载空调<br>交互系统</h3>
+          <div class="role">任务流 / 控车 / 微交互反馈</div>
+          <div class="tags"><span class="tag">任务流</span><span class="tag">驾驶中简化</span><span class="tag">语音替代</span><span class="tag">误触防护</span></div>
+        </div>
+        <div class="body">
+          <p class="prob">问题：高速行驶中调空调，用户低头超过 2 秒就是风险。常见车机把空调藏进二级菜单，还用 24px 的小字。</p>
+          <p>我把温度调节留在首页快捷区，用大字号反馈；驾驶中自动进入简化模式，隐藏座椅/风向等低频项；每个调节给 100–200ms 的轻反馈。<b>核心决策：高频 + 驾驶中可用 = 必须浅层触达，且支持语音替代。</b></p>
+          <p style="margin-top:12px"><span class="signal mono">验证</span> 用"视线离路时间"和"误触率"两项指标，对照原方案跑同一组任务。</p>
+        </div>
+      </article>
+      <article class="case">
+        <div class="idx">03</div>
+        <div>
+          <h3>AI 车载<br>助手</h3>
+          <div class="role">AI 交互 / 多模态 / 未来趋势</div>
+          <div class="tags"><span class="tag">多轮对话</span><span class="tag">自然语言控车</span><span class="tag">主动推荐</span><span class="tag">AI 边界</span></div>
+        </div>
+        <div class="body">
+          <p class="prob">问题：语音助手在驾驶中很重要，但用户不信任它——不知道它听没听到、听懂没、会不会误执行。</p>
+          <p>我给语音助手定义了 6 个阶段（唤醒 / 聆听 / 识别 / 思考 / 执行 / 失败），每个阶段有明确的动效与文案。控车类指令加二次确认，模糊指令给候选而非猜测。<b>核心决策：AI 能力边界要显式表达，让用户保留控制感。</b></p>
+          <p style="margin-top:12px"><span class="signal mono">验证</span> 用"指令完成率 + 用户信任评分"双指标，失败兜底方案单独评审。</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="system" style="background:var(--ink-2)">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div><span class="num">02 / 方法</span><h2>状态，是 HMI<br>的基础单元</h2></div>
+      <p class="aside">游戏 UI 天然重状态与反馈，这是我最容易迁移的能力。下面把一个功能的完整状态流转和动效参数摊开——这是面试官会追问、多数人会含糊的地方。</p>
+    </div>
+    <div class="machine">
+      <div class="rv">
+        <div class="eyebrow" style="margin-bottom:20px">辅助驾驶 · 状态流转</div>
+        <div class="stateflow">
+          <span class="state">未开启<span class="ar">→</span></span>
+          <span class="state">可开启<span class="ar">→</span></span>
+          <span class="state cool">开启中<span class="ar">→</span></span>
+          <span class="state cool">已开启<span class="ar">→</span></span>
+          <span class="state">降级中<span class="ar">→</span></span>
+          <span class="state hot">需要接管<span class="ar">→</span></span>
+          <span class="state hot">接管失败</span>
+          <span class="state">系统退出</span>
+          <span class="state">故障不可用</span>
+        </div>
+        <p style="margin-top:24px;color:var(--paper-dim);font-size:14px">每个状态都回答四件事：仪表怎么显示、HUD 怎么提示、声音要不要介入、用哪个颜色分级。<b style="color:var(--paper)">状态不是页面，是系统对用户承诺的可理解性。</b></p>
+      </div>
+      <div class="rv">
+        <table class="spec">
+          <tr><th>动效场景</th><th>参数（ms）</th></tr>
+          <tr><td>微反馈</td><td class="val">100–200</td></tr>
+          <tr><td>弹窗出现</td><td class="val">180–300</td></tr>
+          <tr><td>页面切换</td><td class="val">200–350</td></tr>
+          <tr><td>状态切换</td><td class="val">300–500</td></tr>
+          <tr><td>品牌演绎</td><td class="val">800–1500</td></tr>
+          <tr><td>警告提醒</td><td class="val">快速·明确·可重复</td></tr>
+        </table>
+        <p style="margin-top:14px;font-size:12px;color:var(--paper-dim)">参数需按主机厂规范调整，不照搬。来源：HMI 动效知识库 + 一手规范核对。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="workbench">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div><span class="num">03 / 工作台</span><h2>我用 AI 搭的<br>不是文案，是回路</h2></div>
+      <p class="aside">围绕"知识库 → 作品集网站"这条任务，我调研了 GitHub 上 20 个自动化工作台。结论：没有单一项目包打天下，真正的优势是"定义评分标准 + 掌握验证回路"。下为 Top 8（完整 20 项见附录）。</p>
+    </div>
+    <div class="repos-wrap rv">
+      <table class="repos">
+        <thead><tr><th>#</th><th>项目</th><th>总分</th><th>角色</th><th>核验</th></tr></thead>
+        <tbody>
+          <tr><td><span class="rank">01</span></td><td>n8n</td><td><div class="bar"><i style="width:88%"></i></div> 88</td><td>主控编排 · 人工审批</td><td><span class="verified">源码可见</span></td></tr>
+          <tr><td><span class="rank">02</span></td><td>Dify</td><td><div class="bar"><i style="width:87%"></i></div> 87</td><td>知识库 + Agent + 观测</td><td><span class="verified">源码可见</span></td></tr>
+          <tr><td><span class="rank">03</span></td><td>LangGraph</td><td><div class="bar"><i style="width:85%"></i></div> 85</td><td>可恢复内核 · checkpoint</td><td><span class="verified">实测通过</span></td></tr>
+          <tr><td>04</td><td>Langflow</td><td><div class="bar"><i style="width:81%"></i></div> 81</td><td>可视化画布</td><td><span class="verified">文档可见</span></td></tr>
+          <tr><td>05</td><td>Agno</td><td><div class="bar"><i style="width:81%"></i></div> 81</td><td>控制平面 · Team</td><td><span class="verified">文档可见</span></td></tr>
+          <tr><td>06</td><td>CrewAI</td><td><div class="bar"><i style="width:80%"></i></div> 80</td><td>角色团队交接</td><td><span class="verified">文档可见</span></td></tr>
+          <tr><td>07</td><td>Open WebUI</td><td><div class="bar"><i style="width:79%"></i></div> 79</td><td>本地模型入口</td><td><span class="verified">演示可见</span></td></tr>
+          <tr><td>08</td><td>OpenHands</td><td><div class="bar"><i style="width:79%"></i></div> 79</td><td>编码工作台 · 事件流</td><td><span class="verified">文档可见</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="rv" style="margin-top:24px;font-size:13px;color:var(--paper-dim)">Stars 为 2026-12-14 GitHub API 实时值，仅作同分参考。推荐组合：<b style="color:var(--paper)">Dify/n8n 主控 + Open WebUI 本地模型入口 + LangGraph 可恢复内核</b>。核心机制：checkpoint + 人工退回后局部重跑，且不重复已执行节点——已本地实测通过。</p>
+  </div>
+</section>
+
+<section id="verify" class="verify">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div><span class="eyebrow">04 / 验证闭环</span><h2 style="margin-top:14px">我不说"做完了"，<br>我说"验证到什么程度"</h2></div>
+      <p class="aside" style="color:#55524c">任何一个结论都要能被证伪。这是把网站从"展示品"变成"可迭代系统"的关键，也是我和只会写 prompt 的人的本质区别。</p>
+    </div>
+    <div class="vgrid rv">
+      <div><div class="n">3 秒</div><div class="t">理解测试</div><div class="d">面试官看首页 3 秒，能否说清"你解决什么问题"。答不出即改。</div></div>
+      <div><div class="n">85%</div><div class="t">树测试通过率</div><div class="d">让人在信息架构里找指定功能，通过率低于 85% 就重排层级。</div></div>
+      <div><div class="n">A/B</div><div class="t">叙事对照</div><div class="d">"问题导向"与"背景导向"两版交替投递，用面试反馈判断哪版有效。</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="checklist">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <div><span class="num">05 / 自检</span><h2>我最不愿面对的<br>坏消息</h2></div>
+      <p class="aside">避免"分析瘫痪"和"完美主义陷阱"。这些是我主动写下的反面事实——每次评审读一遍，用行动打断"还没准备好"的循环。</p>
+    </div>
+    <div class="checks rv">
+      <div class="check"><span class="box"></span><div>游戏背景在部分 OEM 岗是减分项<small>先写"能解决座舱什么问题"，游戏经验只放可迁移部分</small></div></div>
+      <div class="check"><span class="box"></span><div>供应商 / 外包岗才是现实入口<small>接受中间态，目标从"理想 OEM"改成"先进入汽车交互领域"</small></div></div>
+      <div class="check"><span class="box"></span><div>本月只深挖 1 个工具<small>Kanzi 或 Unity 二选一，其余进"以后再看"清单</small></div></div>
+      <div class="check"><span class="box"></span><div>3 案例 + 简历 = 立即投递<small>达到硬指标就开始，不再继续打磨"完美版"</small></div></div>
+      <div class="check"><span class="box"></span><div>用投递数替代"准备程度感觉"<small>成都 / 重庆各投 5–8 岗，回复率决定重心</small></div></div>
+      <div class="check"><span class="box"></span><div>每次看 JD 强制记 1 条不利信息<small>对冲确认偏误，每周复盘反面数据</small></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="final" class="final">
+  <div class="wrap">
+    <div class="final-grid">
+      <div class="rv">
+        <span class="num" style="font-family:var(--mono);font-size:12px;color:var(--signal);letter-spacing:.1em">06 / 末页 · 价值与验证</span>
+        <h2 style="margin-top:16px">这个网站的价值，<br>不在它长什么样，<br>在它能不能被数据推翻。</h2>
+        <p style="margin-top:24px;color:var(--paper-dim);font-size:14px">按第一性原理，这个网站的价值 = 它让我在转岗中"被看见 → 被理解 → 被验证"的效率。它不是作品集展示页，是一套可测量、可回滚、可迭代的转岗系统。</p>
+      </div>
+      <div class="rv">
+        <div class="eyebrow" style="margin-bottom:16px">如何验证价值 · 有效性 · 必要性</div>
+        <div class="metric-row"><span>被看见 · 首页 3 秒理解率</span><span class="m">≥ 70%</span></div>
+        <div class="metric-row"><span>被理解 · 案例树测试通过率</span><span class="m">≥ 85%</span></div>
+        <div class="metric-row"><span>被验证 · 投递→面试转化率</span><span class="m">跟踪 30 天</span></div>
+        <div class="metric-row"><span>必要性 · 对照"无作品集"投递</span><span class="m">A/B 分组</span></div>
+        <div class="metric-row"><span>有效性 · 每条主张挂一手证据</span><span class="m">6 条规范</span></div>
+        <div class="metric-row"><span>可维护性 · Lighthouse 可访问性</span><span class="m">≥ 90</span></div>
+        <p style="margin-top:18px;font-size:12px;color:var(--paper-dim)">阈值是可证伪的假设，不是承诺。达不到就改版本，而不是改阈值。</p>
+      </div>
+    </div>
+  </div>
+  <div class="wrap foot">
+    <span>座舱交互 / LW · 从游戏交互到 HMI 的转岗记录</span>
+    <span>AI 辅助生成 + 人工决策 · v1.0 · 2026</span>
+  </div>
+</section>
+</main>
+
+<script>
+// reveal on scroll
+const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+
+// live speed ticker — meaningful motion, subtle
+const sp=document.querySelector('.speed');
+let v=72,dir=1;
+setInterval(()=>{
+  v+=dir*(Math.random()>.7?1:0);
+  if(v>78)dir=-1;if(v<68)dir=1;
+  if(sp)sp.firstChild.nodeValue=v;
+},1400);
+
+// nav active
+const secs=[...document.querySelectorAll('section[id]')];
+const navA=[...document.querySelectorAll('.navlinks a')];
+const navIo=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){navA.forEach(a=>a.style.color='');const a=navA.find(x=>x.getAttribute('href')==='#'+e.target.id);if(a)a.style.color='var(--paper)'}})},{threshold:.3});
+secs.forEach(s=>navIo.observe(s));
+</script>
+</body>
+</html>
